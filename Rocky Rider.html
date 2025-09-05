@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Rocky Rider</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #000000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            font-family: Arial, sans-serif;
+            flex-direction: column;
+            overflow: hidden;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        #game-ui {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            width: 100vw;
+            position: relative;
+        }
+        
+        #start-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-color: #000000;
+        }
+
+        #logo {
+            width: 40%;
+            max-width: 600px;
+            height: auto;
+        }
+        
+        #start-text {
+            font-family: 'Press Start 2P', cursive;
+            color: #FFFFFF;
+            font-size: 14px;
+            margin-top: 20px;
+            text-shadow: 0 0 5px #FFFFFF, 0 0 10px #00FFFF, 0 0 20px #00FFFF;
+            animation: flicker 1.5s infinite alternate;
+        }
+        
+        #choose-screen {
+            display: none;
+            width: 100vw;
+            height: 100vh;
+            flex-direction: row;
+            justify-content: center;
+            align-items: center;
+            gap: 0;
+        }
+
+        .scenario-option {
+            flex: 1;
+            height: 100%;
+            position: relative;
+            cursor: pointer;
+            overflow: hidden;
+            transition: transform 0.3s ease;
+        }
+
+        .scenario-option:hover {
+            transform: scale(1.05);
+        }
+
+        .scenario-option .background {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: filter 0.5s ease;
+        }
+
+        .scenario-option:not(:hover) .background {
+            filter: grayscale(100%);
+        }
+
+        .scenario-option .elements {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80%;
+            height: auto;
+        }
+
+        #gameCanvas, #game-info {
+            display: none;
+        }
+
+        #game-info {
+            position: absolute;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+
+        #score-container {
+            width: 316px;
+            height: 130px;
+            padding: 4px;
+            border-radius: 10px;
+            background: linear-gradient(190deg, #FCDE0C 0%, #EF4AB3 100%);
+        }
+
+        #inner-score-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            background-color: #000000;
+            border-radius: 6px;
+        }
+
+        .Score-Label {
+            font-family: "Press Start 2P", cursive;
+            font-size: 18px;
+            color: #FFFFFF;
+            text-transform: uppercase;
+        }
+
+        .Score-Value {
+            text-align: center;
+            font-size: 32px;
+            font-family: "Press Start 2P", cursive;
+            text-transform: uppercase;
+            -webkit-text-stroke-width: 1px;
+            -webkit-text-stroke-color: #000;
+            background: linear-gradient(180deg, #FCDE0C 0%, #EF4AB3 100%);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        @keyframes flicker {
+            0% { opacity: 1; text-shadow: 0 0 5px #FFFFFF, 0 0 10px #00FFFF, 0 0 20px #00FFFF; }
+            50% { opacity: 0.9; text-shadow: 0 0 3px #FFFFFF, 0 0 8px #00FFFF, 0 0 15px #00FFFF; }
+            100% { opacity: 1; text-shadow: 0 0 5px #FFFFFF, 0 0 10px #00FFFF, 0 0 20px #00FFFF; }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-ui">
+        <div id="start-screen">
+            <img id="logo" src="Logo.png" alt="Logo de Rocky Rider">
+            <p id="start-text">PRESS SPACE TO START</p>
+        </div>
+
+        <div id="choose-screen">
+            <div class="scenario-option" data-scenario="Voltio">
+                <img class="background" src="BG-Voltio-Choose.png">
+                <img class="elements" src="Voltio-Elements.png">
+            </div>
+            <div class="scenario-option" data-scenario="Dust">
+                <img class="background" src="BG-Dust-Choose.png">
+                <img class="elements" src="Dust-Elements.png">
+            </div>
+            <div class="scenario-option" data-scenario="Rumble">
+                <img class="background" src="BG-Rumble-Choose.png">
+                <img class="elements" src="Rumble-Elements.png">
+            </div>
+            <div class="scenario-option" data-scenario="Voyager">
+                <img class="background" src="BG-Voyager-Choose.png">
+                <img class="elements" src="Voyager-Elements.png">
+            </div>
+        </div>
+
+        <div id="game-info">
+            <div id="score-container">
+                <div id="inner-score-container">
+                    <span class="Score-Label">SCORE</span>
+                    <span class="Score-Value" id="score">00000</span>
+                </div>
+            </div>
+        </div>
+        <canvas id="gameCanvas" width="800" height="400"></canvas>
+    </div>
+
+    <script>
+        const gameUI = document.getElementById('game-ui');
+        const startScreen = document.getElementById('start-screen');
+        const chooseScreen = document.getElementById('choose-screen');
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const scenarios = {
+            Voltio: {
+                background: 'BG-Voltio.png',
+                bike: 'Voltio-Bike.png',
+                obstacle: 'Voltio-Obstacle.png'
+            },
+            Dust: {
+                background: 'BG-Dust.png',
+                bike: 'Dust-Bike.png',
+                obstacle: 'Dust-Obstacle.png'
+            },
+            Rumble: {
+                background: 'BG-Rumble.png',
+                bike: 'Rumble-Bike.png',
+                obstacle: 'Rumble-Obstacle.png'
+            },
+            Voyager: {
+                background: 'BG-Voyager.png',
+                bike: 'Voyager-Bike.png',
+                obstacle: 'Voyager-Obstacle.png'
+            }
+        };
+
+        const bikeDimensions = { width: 119, height: 72 };
+        const obstacleDimensions = { width: 62, height: 56 };
+        
+        const groundY = canvas.height - 72;
+        const bike = {
+            x: 50,
+            y: groundY,
+            width: bikeDimensions.width,
+            height: bikeDimensions.height,
+            gravity: 0.6,
+            velocity: 0,
+            jumpStrength: -20
+        };
+
+        let currentScenario = null;
+        const obstacles = [];
+        let obstacleSpeed = 4;
+        const initialObstacleSpeed = 4; // Velocidad inicial para resetear el juego
+        let lastObstacleTime = 0;
+        const obstacleInterval = 1500;
+        let score = 0;
+        let gameOver = false;
+        let gameStarted = false;
+        const scoreEl = document.getElementById('score');
+
+        const bikeImage = new Image();
+        const obstacleImage = new Image();
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                if (!gameStarted) {
+                    if (startScreen.style.display !== 'none') {
+                        startScreen.style.display = 'none';
+                        chooseScreen.style.display = 'flex';
+                    }
+                } else if (!gameOver) {
+                    if (bike.y >= groundY) {
+                        bike.velocity = bike.jumpStrength;
+                    }
+                }
+            }
+        });
+
+        document.querySelectorAll('.scenario-option').forEach(option => {
+            option.addEventListener('click', () => {
+                currentScenario = option.dataset.scenario;
+                startNewGame();
+            });
+        });
+
+        function startNewGame() {
+            chooseScreen.style.display = 'none';
+            document.body.style.backgroundImage = `url(${scenarios[currentScenario].background})`;
+            document.body.style.backgroundSize = 'cover';
+            document.body.style.backgroundPosition = 'center';
+            document.body.style.backgroundRepeat = 'no-repeat';
+
+            document.getElementById('gameCanvas').style.display = 'block';
+            document.getElementById('game-info').style.display = 'block';
+            
+            bikeImage.src = scenarios[currentScenario].bike;
+            obstacleImage.src = scenarios[currentScenario].obstacle;
+            
+            resetGameState();
+            gameStarted = true;
+            gameLoop();
+        }
+
+        function resetGameState() {
+            bike.y = groundY;
+            bike.velocity = 0;
+            obstacles.length = 0;
+            score = 0;
+            scoreEl.textContent = String(score).padStart(5, '0');
+            gameOver = false;
+            obstacleSpeed = initialObstacleSpeed; // Resetear la velocidad
+        }
+
+        function createObstacle() {
+            const obstacleWidth = obstacleDimensions.width;
+            const obstacleHeight = obstacleDimensions.height;
+            const y = groundY - obstacleHeight + bikeDimensions.height;
+            
+            obstacles.push({
+                x: canvas.width,
+                y: y,
+                width: obstacleWidth,
+                height: obstacleHeight,
+                passed: false
+            });
+        }
+
+        function update() {
+            if (gameOver || !gameStarted) return;
+            bike.velocity += bike.gravity;
+            bike.y += bike.velocity;
+
+            if (bike.y > groundY) {
+                bike.y = groundY;
+                bike.velocity = 0;
+            }
+
+            if (Date.now() - lastObstacleTime > obstacleInterval) {
+                createObstacle();
+                lastObstacleTime = Date.now();
+            }
+
+            obstacles.forEach((obstacle) => {
+                obstacle.x -= obstacleSpeed;
+                if (
+                    bike.x < obstacle.x + obstacle.width &&
+                    bike.x + bike.width > obstacle.x &&
+                    bike.y < obstacle.y + obstacle.height &&
+                    bike.y + bike.height > obstacle.y
+                ) {
+                    gameOver = true;
+                }
+                if (obstacle.x + obstacle.width < bike.x && !obstacle.passed) {
+                    score++;
+                    scoreEl.textContent = String(score).padStart(5, '0');
+                    obstacle.passed = true;
+                    // Aumentar la velocidad cada 15 puntos
+                    if (score % 15 === 0) {
+                        obstacleSpeed += 0.8;
+                        console.log('Velocidad aumentada a:', obstacleSpeed);
+                    }
+                }
+            });
+
+            const filteredObstacles = obstacles.filter(obstacle => obstacle.x + obstacle.width > 0);
+            obstacles.length = 0;
+            obstacles.push(...filteredObstacles);
+        }
+
+        function draw() {
+            if (!gameStarted) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (bikeImage.complete) {
+                ctx.drawImage(bikeImage, bike.x, bike.y, bike.width, bike.height);
+            }
+            
+            obstacles.forEach(obstacle => {
+                if (obstacleImage.complete) {
+                    ctx.drawImage(obstacleImage, obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+                }
+            });
+
+            if (gameOver) {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = 'white';
+                ctx.font = '48px Press Start 2P';
+                ctx.textAlign = 'center';
+                ctx.fillText('GAME OVER!', canvas.width / 2, canvas.height / 2 - 20);
+                ctx.font = '24px Press Start 2P';
+                ctx.fillText(`SCORE: ${score}`, canvas.width / 2, canvas.height / 2 + 30);
+                ctx.font = '16px Press Start 2P';
+                ctx.fillText(`CLICK TO RESTART`, canvas.width / 2, canvas.height / 2 + 70);
+            }
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        canvas.addEventListener('click', () => {
+            if (gameOver) {
+                window.location.reload();
+            }
+        });
+    </script>
+</body>
+</html>
